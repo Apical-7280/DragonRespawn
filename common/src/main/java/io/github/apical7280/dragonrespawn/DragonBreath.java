@@ -19,11 +19,11 @@ final class DragonBreath {
 
     static void spray(ServerPlayer player) {
         DragonState state = DragonState.get(player.server);
-        if (!state.isDragon(player.getUUID())) {
+        long now = player.server.overworld().getGameTime();
+        if (state.expiresAt(player.getUUID()) <= now) {
             player.displayClientMessage(Component.translatable("dragonrespawn.no_power"), true);
             return;
         }
-        long now = player.server.overworld().getGameTime();
         long remaining = state.nextBreath(player.getUUID()) - now;
         if (remaining > 0) {
             player.displayClientMessage(Component.translatable("dragonrespawn.breath_cooldown", (remaining + 19) / 20), true);

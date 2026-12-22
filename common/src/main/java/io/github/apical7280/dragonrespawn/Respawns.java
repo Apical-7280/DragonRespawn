@@ -84,7 +84,7 @@ final class Respawns {
             }
             return Problem.UNAVAILABLE;
         }
-        state.setDragon(born.getUUID(), true);
+        state.startDragon(born.getUUID(), born.server.overworld().getGameTime());
         DragonRespawn.maintainFlight(born);
         level.sendParticles(ParticleTypes.DRAGON_BREATH, born.getX(), born.getY() + 0.8, born.getZ(),
                 80, 0.45, 0.65, 0.45, 0.03);

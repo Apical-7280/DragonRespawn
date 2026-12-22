@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "breath": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["minecraft:dragon_breath"] }] }
+    },
+    "star": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["minecraft:nether_star"] }] }
+    }
+  },
+  "requirements": [["breath", "star"]],
+  "rewards": { "recipes": ["dragonrespawn:star_dragon_breath"] }
+}

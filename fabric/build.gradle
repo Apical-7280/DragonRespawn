@@ -30,10 +30,6 @@ if (project.hasProperty('smokeTest')) {
 }
 
 processResources {
-    // Loom remaps mixin targets directly. Only Forge needs a separate refmap.
-    filesMatching('dragonrespawn.mixins.json') {
-        filter { line -> line.contains('"refmap"') ? null : line }
-    }
     inputs.property 'version', version
     inputs.property 'smokeTest', project.hasProperty('smokeTest')
     filesMatching('fabric.mod.json') { expand version: project.version }

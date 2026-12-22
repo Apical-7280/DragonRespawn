@@ -31,6 +31,8 @@ public final class DragonClient {
 
     public static void tooltip(ItemStack stack, List<Component> lines) {
         if (stack.is(Items.DRAGON_BREATH)) {
+            lines.add(Component.translatable("dragonrespawn.ingredient").withStyle(ChatFormatting.GRAY));
+        } else if (stack.is(DragonRespawn.STAR_BREATH)) {
             lines.add(Component.translatable("dragonrespawn.drink", LAY.getTranslatedKeyMessage())
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
         }

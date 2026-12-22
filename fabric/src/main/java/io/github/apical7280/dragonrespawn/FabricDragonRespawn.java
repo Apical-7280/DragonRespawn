@@ -18,11 +18,12 @@ public final class FabricDragonRespawn implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Registry.register(BuiltInRegistries.ITEM, DragonRespawn.STAR_BREATH_ID, DragonRespawn.STAR_BREATH);
         Registry.register(BuiltInRegistries.BLOCK, DragonRespawn.EGG_ID, DragonRespawn.EGG);
         Registry.register(BuiltInRegistries.ITEM, DragonRespawn.EGG_ID,
                 new BlockItem(DragonRespawn.EGG, new Item.Properties().stacksTo(16)));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (entity instanceof ServerPlayer player) DragonRespawn.onDeath(player);
+            if (entity instanceof ServerPlayer player) DragonRespawn.endPowers(player);
         });
         ServerTickEvents.END_SERVER_TICK.register(server ->
                 server.getPlayerList().getPlayers().forEach(DragonRespawn::maintainFlight));

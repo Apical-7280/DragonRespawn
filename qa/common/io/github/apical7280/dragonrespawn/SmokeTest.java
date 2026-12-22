@@ -15,6 +15,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
@@ -93,7 +96,10 @@ public final class SmokeTest {
                     }
                     player.teleportTo(world, 0.5, HOME.getY(), 0.5, 0, 0);
                     player.setRespawnPosition(Level.OVERWORLD, HOME, 17F, true, false);
-                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DRAGON_BREATH, 2));
+                    verifyRecipe(player);
+                    verifySaveUpgrade();
+                    check(new ItemStack(Items.DRAGON_BREATH).getUseAnimation() == UseAnim.NONE, "vanilla breath is not drinkable");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(DragonRespawn.STAR_BREATH, 2));
                     check(player.getMainHandItem().getUseAnimation() == UseAnim.DRINK, "drink animation");
                     check(player.getMainHandItem().getUseDuration() == 32, "drink duration");
                     player.getMainHandItem().finishUsingItem(world, player);
@@ -103,16 +109,16 @@ public final class SmokeTest {
                 if (age < 50 || !playing(mc)) return false;
                 server(mc, player -> {
                     check(player.getInventory().countItem(Items.GLASS_BOTTLE) == 1, "bottle returned");
-                    check(player.getInventory().countItem(Items.DRAGON_BREATH) == 1, "one bottle consumed");
-                    check(state(player).nextEgg(player.getUUID()) != null, "permanent unlock");
+                    check(player.getInventory().countItem(DragonRespawn.STAR_BREATH) == 1, "one bottle consumed");
+                    check(state(player).charges(player.getUUID()) == 1, "one drink gives one charge");
                 });
                 KeyMapping.click(DragonClient.LAY.getDefaultKey());
                 KeyMapping.click(DragonClient.LAY.getDefaultKey());
             }
             case 3 -> {
                 server(mc, player -> {
-                    check(player.getInventory().countItem(DragonRespawn.EGG.asItem()) == 1, "lay cooldown");
-                    check(player.getMainHandItem().is(Items.DRAGON_BREATH), "second bottle in hand");
+                    check(player.getInventory().countItem(DragonRespawn.EGG.asItem()) == 1, "one charge cannot yield two eggs");
+                    check(player.getMainHandItem().is(DragonRespawn.STAR_BREATH), "second bottle in hand");
                 });
                 mc.options.keyUse.setDown(true);
                 KeyMapping.click(mc.options.keyUse.getDefaultKey());
@@ -125,7 +131,7 @@ public final class SmokeTest {
             case 5 -> {
                 mc.player.getInventory().selected = mc.player.getInventory().findSlotMatchingItem(new ItemStack(DragonRespawn.EGG));
                 server(mc, player -> {
-                    check(player.getInventory().countItem(DragonRespawn.EGG.asItem()) == 2, "refresh by drinking");
+                    check(player.getInventory().countItem(DragonRespawn.EGG.asItem()) == 2, "one egg per drink");
                     int slot = player.getInventory().findSlotMatchingItem(new ItemStack(DragonRespawn.EGG));
                     player.getInventory().selected = slot;
                     place(player, A);
@@ -216,7 +222,7 @@ public final class SmokeTest {
                     check(behindWall.getHealth() == behindWall.getMaxHealth(), "wall blocks breath");
                     check(state(player).nextBreath(player.getUUID()) > player.server.overworld().getGameTime(), "cooldown");
                     player.kill();
-                    check(!state(player).isDragon(player.getUUID()), "death resets dragon life");
+                    check(state(player).expiresAt(player.getUUID()) == 0, "death resets dragon life");
                 });
             }
             case 14 -> {
@@ -241,24 +247,37 @@ public final class SmokeTest {
                 if (!playing(mc) || mc.level.dimension() != Level.NETHER || age < 20) return false;
                 server(mc, player -> {
                     verifyDragon(player, B, 0);
-                    player.kill();
+                    // Move the start time forward through 11,980 ticks, then let normal server ticks expire the power.
+                    long now = player.server.overworld().getGameTime();
+                    state(player).startDragon(player.getUUID(), now - 11980);
+                    check(state(player).expiresAt(player.getUUID()) == now + 20, "exactly 12000 ticks");
                 });
             }
             case 18 -> {
+                if (age < 40) return false;
+                check(!mc.player.getAbilities().mayfly && !mc.player.getAbilities().flying, "timed client flight removal");
+                server(mc, player -> {
+                    check(!player.getAbilities().mayfly && state(player).expiresAt(player.getUUID()) == 0, "expired flight");
+                    DragonBreath.spray(player);
+                    check(state(player).nextBreath(player.getUUID()) == 0, "expired breath");
+                    player.kill();
+                });
+            }
+            case 19 -> {
                 if (!ready(mc, "deathScreen.respawn")) return false;
                 check(button(mc, "dragonrespawn.hatch") == null, "no remaining egg");
                 button(mc, "deathScreen.respawn").onPress();
             }
-            case 19 -> {
+            case 20 -> {
                 if (!playing(mc) || age < 20) return false;
                 check(!mc.player.getAbilities().mayfly, "client flight cleared");
                 server(mc, player -> {
-                    check(!player.getAbilities().mayfly && !state(player).isDragon(player.getUUID()), "ordinary life");
+                    check(!player.getAbilities().mayfly && state(player).expiresAt(player.getUUID()) == 0, "ordinary life");
                     check(player.blockPosition().equals(HOME), "normal spawn preserved");
-                    check(state(player).nextEgg(player.getUUID()) != null, "unlock survives deaths");
+                    check(state(player).charges(player.getUUID()) == 0, "spent charges stay spent");
                 });
             }
-            case 20 -> {
+            case 21 -> {
                 try {
                     java.nio.file.Files.writeString(mc.gameDirectory.toPath().resolve("qa.passed"), "DRAGON QA PASSED");
                 } catch (java.io.IOException e) {
@@ -273,6 +292,38 @@ public final class SmokeTest {
         return true;
     }
 
+    private static void verifyRecipe(ServerPlayer player) {
+        var grid = new TransientCraftingContainer(player.inventoryMenu, 3, 3);
+        for (int i = 0; i < 9; i++) grid.setItem(i, new ItemStack(i == 4 ? Items.NETHER_STAR : Items.DRAGON_BREATH));
+        var recipe = player.server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, player.level()).orElseThrow();
+        var result = recipe.assemble(grid, player.level().registryAccess());
+        check(result.is(DragonRespawn.STAR_BREATH) && result.getCount() == 1, "eight bottles and one star");
+        grid.setItem(0, ItemStack.EMPTY);
+        check(!recipe.matches(grid, player.level()), "seven bottles rejected");
+        grid.setItem(0, new ItemStack(Items.NETHER_STAR));
+        grid.setItem(4, new ItemStack(Items.DRAGON_BREATH));
+        check(!recipe.matches(grid, player.level()), "off-center star rejected");
+    }
+
+    private static void verifySaveUpgrade() {
+        UUID id = UUID.randomUUID();
+        CompoundTag old = new CompoundTag();
+        CompoundTag player = new CompoundTag();
+        player.putUUID("Player", id);
+        player.putLong("NextEgg", 10L);
+        player.putBoolean("Dragon", true);
+        ListTag entries = new ListTag();
+        entries.add(player);
+        old.put("Players", entries);
+        DragonState migrated = DragonState.read(old, 200);
+        check(!migrated.spendCharge(id) && migrated.expiresAt(id) == 12200, "legacy state migrated");
+        migrated.addCharge(id);
+        migrated.addCharge(id);
+        var restored = DragonState.read(migrated.save(new CompoundTag()), 5000);
+        check(restored.expiresAt(id) == 12200 && restored.charges(id) == 2, "charges and deadline persisted");
+        check(restored.spendCharge(id) && restored.spendCharge(id) && !restored.spendCharge(id), "charges stack");
+    }
+
     private static Cow cow(ServerPlayer player, double z) {
         Cow cow = new Cow(EntityType.COW, player.level());
         cow.setNoAi(true);
@@ -285,8 +336,11 @@ public final class SmokeTest {
         check(player.blockPosition().equals(pos), "spawned at " + pos);
         check(player.getAbilities().mayfly && !player.isCreative(), "survival flight");
         check(player.getRespawnPosition().equals(HOME) && player.getRespawnDimension() == Level.OVERWORLD, "home retained");
-        DragonState restored = DragonState.read(state(player).save(new CompoundTag()));
-        check(restored.isDragon(player.getUUID()), "dragon life persisted");
+        long now = player.server.overworld().getGameTime();
+        DragonState restored = DragonState.read(state(player).save(new CompoundTag()), now + 10);
+        long end = restored.expiresAt(player.getUUID());
+        check(end == state(player).expiresAt(player.getUUID()), "save does not reset timer");
+        check(end > now + 11500 && end <= now + 12000, "new timed dragon life");
         check(restored.eggsOf(player.getUUID()).size() == remaining, "one egg spent");
     }
 

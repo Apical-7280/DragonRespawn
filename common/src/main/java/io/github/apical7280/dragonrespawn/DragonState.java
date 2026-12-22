@@ -24,15 +24,15 @@ final class DragonState extends SavedData {
     record Egg(UUID id, UUID owner, GlobalPos location, String name) {}
 
     private final Map<GlobalPos, Egg> eggs = new LinkedHashMap<>();
-    // Absence means the player has never drunk dragon's breath.
-    private final Map<UUID, Long> nextEgg = new HashMap<>();
-    private final Set<UUID> dragons = new HashSet<>();
+    private final Map<UUID, Integer> charges = new HashMap<>();
+    private final Map<UUID, Long> dragonUntil = new HashMap<>();
+    private final Set<UUID> grantedFlight = new HashSet<>();
     // Short-lived combat cooldowns need only survive dimension changes and reconnects.
     private final Map<UUID, Long> nextBreath = new HashMap<>();
 
     static DragonState get(MinecraftServer server) {
         return server.overworld().getDataStorage()
-                .computeIfAbsent(DragonState::read, DragonState::new, DragonRespawn.ID);
+                .computeIfAbsent(tag -> read(tag, server.overworld().getGameTime()), DragonState::new, DragonRespawn.ID);
     }
 
     void bind(UUID owner, GlobalPos location, String name) {
@@ -48,22 +48,43 @@ final class DragonState extends SavedData {
         return eggs.values().stream().filter(egg -> egg.owner().equals(owner)).toList();
     }
 
-    Long nextEgg(UUID player) {
-        return nextEgg.get(player);
+    int charges(UUID player) {
+        return charges.getOrDefault(player, 0);
     }
 
-    void setNextEgg(UUID player, long tick) {
-        nextEgg.put(player, tick);
+    int addCharge(UUID player) {
+        setDirty();
+        return charges.merge(player, 1, Integer::sum);
+    }
+
+    boolean spendCharge(UUID player) {
+        int count = charges(player);
+        if (count <= 0) return false;
+        if (count == 1) charges.remove(player);
+        else charges.put(player, count - 1);
+        setDirty();
+        return true;
+    }
+
+    void startDragon(UUID player, long now) {
+        dragonUntil.put(player, now + DragonRespawn.POWER_TICKS);
         setDirty();
     }
 
-    boolean isDragon(UUID player) {
-        return dragons.contains(player);
+    long expiresAt(UUID player) {
+        return dragonUntil.getOrDefault(player, 0L);
     }
 
-    void setDragon(UUID player, boolean active) {
-        if (active ? dragons.add(player) : dragons.remove(player)) setDirty();
-        if (!active) nextBreath.remove(player);
+    void recordFlightGrant(UUID player) {
+        if (grantedFlight.add(player)) setDirty();
+    }
+
+    // Only remove flight if this mod supplied it.
+    boolean endDragon(UUID player) {
+        if (dragonUntil.remove(player) == null) return false;
+        nextBreath.remove(player);
+        setDirty();
+        return grantedFlight.remove(player);
     }
 
     long nextBreath(UUID player) {
@@ -89,20 +110,21 @@ final class DragonState extends SavedData {
         tag.put("Eggs", placed);
 
         ListTag players = new ListTag();
-        Set<UUID> ids = new HashSet<>(nextEgg.keySet());
-        ids.addAll(dragons);
+        Set<UUID> ids = new HashSet<>(charges.keySet());
+        ids.addAll(dragonUntil.keySet());
         for (UUID id : ids) {
             CompoundTag entry = new CompoundTag();
             entry.putUUID("Player", id);
-            if (nextEgg.containsKey(id)) entry.putLong("NextEgg", nextEgg.get(id));
-            entry.putBoolean("Dragon", dragons.contains(id));
+            entry.putInt("Charges", charges(id));
+            entry.putLong("DragonUntil", expiresAt(id));
+            entry.putBoolean("GrantedFlight", grantedFlight.contains(id));
             players.add(entry);
         }
         tag.put("Players", players);
         return tag;
     }
 
-    static DragonState read(CompoundTag tag) {
+    static DragonState read(CompoundTag tag, long now) {
         DragonState state = new DragonState();
         for (Tag element : tag.getList("Eggs", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) element;
@@ -116,8 +138,16 @@ final class DragonState extends SavedData {
             CompoundTag entry = (CompoundTag) element;
             if (!entry.hasUUID("Player")) continue;
             UUID id = entry.getUUID("Player");
-            if (entry.contains("NextEgg")) state.nextEgg.put(id, entry.getLong("NextEgg"));
-            if (entry.getBoolean("Dragon")) state.dragons.add(id);
+            // v1.0's unlimited unlock (NextEgg) never grants a free charge.
+            int count = entry.getInt("Charges");
+            if (count > 0) state.charges.put(id, count);
+            if (entry.getBoolean("Dragon")) {
+                state.startDragon(id, now);
+                state.recordFlightGrant(id);
+            } else if (entry.getLong("DragonUntil") > 0) {
+                state.dragonUntil.put(id, entry.getLong("DragonUntil"));
+                if (entry.getBoolean("GrantedFlight")) state.grantedFlight.add(id);
+            }
         }
         return state;
     }

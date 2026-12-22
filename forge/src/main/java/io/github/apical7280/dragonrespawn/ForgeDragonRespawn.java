@@ -41,13 +41,14 @@ public final class ForgeDragonRespawn {
     }
 
     private void register(RegisterEvent event) {
+        event.register(Registries.ITEM, DragonRespawn.STAR_BREATH_ID, () -> DragonRespawn.STAR_BREATH);
         event.register(Registries.BLOCK, DragonRespawn.EGG_ID, () -> DragonRespawn.EGG);
         event.register(Registries.ITEM, DragonRespawn.EGG_ID,
                 () -> new BlockItem(DragonRespawn.EGG, new Item.Properties().stacksTo(16)));
     }
 
     private void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) DragonRespawn.onDeath(player);
+        if (event.getEntity() instanceof ServerPlayer player) DragonRespawn.endPowers(player);
     }
 
     private void onTick(TickEvent.PlayerTickEvent event) {

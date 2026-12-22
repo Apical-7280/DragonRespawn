@@ -1,0 +1,8 @@
+// Only active for -PsmokeTest. Minecraft can exit normally even after a failed in-game assertion.
+tasks.matching { it.name == 'runClient' }.configureEach {
+    def result = project.file('runSmoke/qa.passed')
+    doFirst { result.delete() }
+    doLast {
+        if (!result.isFile()) throw new GradleException("Dragon Respawn checks failed. See runSmoke/logs/latest.log")
+    }
+}

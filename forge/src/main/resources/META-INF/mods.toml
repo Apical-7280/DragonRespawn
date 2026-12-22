@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="dragonrespawn"
+version="${file.jarVersion}"
+displayName="Dragon Respawn | 龙蛋复活"
+authors="Apical-7280"
+displayURL="https://github.com/Apical-7280/DragonRespawn"
+description='''Drink dragon's breath, lay eggs and hatch with flight and dragon breath for one life.'''
+
+[[dependencies.dragonrespawn]]
+modId="forge"
+mandatory=true
+versionRange="[47.3,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.dragonrespawn]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"

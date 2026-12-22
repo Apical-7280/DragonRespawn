@@ -1,0 +1,49 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.10'
+}
+
+version = project.mod_version
+group = 'io.github.apical7280'
+base.archivesName = "dragonrespawn-fabric-${project.minecraft_version}"
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+}
+
+if (project.hasProperty('smokeTest')) {
+    sourceSets.main.java.srcDirs '../qa/common', '../qa/fabric'
+    loom.runs.client.runDir 'runSmoke'
+    processResources.filesMatching('fabric.mod.json') {
+        filter { line -> line.replace('"io.github.apical7280.dragonrespawn.FabricDragonClient"',
+                '"io.github.apical7280.dragonrespawn.FabricDragonClient", "io.github.apical7280.dragonrespawn.FabricSmoke"') }
+    }
+    jar.enabled = false
+    apply from: '../qa/check.gradle'
+}
+
+processResources {
+    // Loom remaps mixin targets directly. Only Forge needs a separate refmap.
+    filesMatching('dragonrespawn.mixins.json') {
+        filter { line -> line.contains('"refmap"') ? null : line }
+    }
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+    withSourcesJar()
+}

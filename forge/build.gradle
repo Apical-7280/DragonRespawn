@@ -1,0 +1,57 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.36'
+}
+
+version = project.mod_version
+group = 'io.github.apical7280'
+base.archivesName = 'dragonrespawn-forge-1.20.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+}
+
+if (project.hasProperty('smokeTest')) {
+    sourceSets.main.java.srcDirs '../qa/common', '../qa/forge'
+    jar.enabled = false
+    apply from: '../qa/check.gradle'
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        configureEach {
+            workingDirectory project.file(project.hasProperty('smokeTest') ? 'runSmoke' : 'run')
+            args '-mixin.config=dragonrespawn.mixins.json'
+            mods { dragonrespawn { source sourceSets.main } }
+        }
+        client {}
+        server { args '--nogui' }
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5'
+}
+
+def refmap = layout.buildDirectory.file('generated/mixins/dragonrespawn.refmap.json')
+compileJava {
+    dependsOn 'createMcpToSrg'
+    options.encoding = 'UTF-8'
+    options.annotationProcessorPath = configurations.annotationProcessor + configurations.compileClasspath
+    options.compilerArgs += [
+        '-AmappingTypes=tsrg',
+        "-AreobfTsrgFile=${tasks.createMcpToSrg.output.get().asFile}",
+        "-AoutRefMapFile=${refmap.get().asFile}"
+    ]
+    outputs.file(refmap)
+}
+
+jar {
+    from(refmap)
+    manifest.attributes('MixinConfigs': 'dragonrespawn.mixins.json',
+                        'Implementation-Version': project.version)
+    finalizedBy 'reobfJar'
+}

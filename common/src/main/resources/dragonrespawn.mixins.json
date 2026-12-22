@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.apical7280.dragonrespawn.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "dragonrespawn.refmap.json",
+  "mixins": ["DragonBreathItemMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

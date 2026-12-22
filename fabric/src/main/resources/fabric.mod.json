@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "dragonrespawn",
+  "version": "${version}",
+  "name": "Dragon Respawn | 龙蛋复活",
+  "description": "Drink dragon's breath, lay eggs and hatch into a flying, fire-breathing survivor.",
+  "authors": ["Apical-7280"],
+  "contact": { "sources": "https://github.com/Apical-7280/DragonRespawn" },
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.apical7280.dragonrespawn.FabricDragonRespawn"],
+    "client": ["io.github.apical7280.dragonrespawn.FabricDragonClient"]
+  },
+  "mixins": ["dragonrespawn.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": ">=0.92.0",
+    "minecraft": "1.20.1",
+    "java": ">=17"
+  }
+}

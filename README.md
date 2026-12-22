@@ -8,10 +8,12 @@
 
 | 加载器 | 下载 | 测试环境 |
 | --- | --- | --- |
-| Fabric | [Fabric 1.20.1](https://github.com/Apical-7280/DragonRespawn/releases/download/v1.1.0/dragonrespawn-fabric-1.20.1-1.1.0.jar) | Fabric Loader 0.17.3，另装 [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.20.1) 0.92.12+1.20.1 |
-| Forge | [Forge 1.20.1](https://github.com/Apical-7280/DragonRespawn/releases/download/v1.1.0/dragonrespawn-forge-1.20.1-1.1.0.jar) | Forge 47.3.0，无额外前置 |
+| Fabric | [Fabric 1.20.1](https://github.com/Apical-7280/DragonRespawn/releases/download/v1.1.1/dragonrespawn-fabric-1.20.1-1.1.1.jar) | Fabric Loader 0.17.3，另装 [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.20.1) 0.92.12+1.20.1 |
+| Forge | [Forge 1.20.1](https://github.com/Apical-7280/DragonRespawn/releases/download/v1.1.1/dragonrespawn-forge-1.20.1-1.1.1.jar) | Forge 47.3.0，无额外前置 |
 
 ## 合成星之龙息
+
+![原版龙息与星之龙息的游戏内对比和合成摆法](docs/star-dragon-breath.png)
 
 在工作台中心放 1 颗下界之星，周围 8 格各放 1 瓶原版龙息，合成 **1 瓶星之龙息**。获得任一原料后，配方书会解锁这张配方。
 

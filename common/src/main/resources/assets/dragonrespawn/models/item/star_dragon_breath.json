@@ -1,4 +1,4 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/dragon_breath" }
+  "textures": { "layer0": "dragonrespawn:item/star_dragon_breath" }
 }

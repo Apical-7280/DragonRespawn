@@ -35,6 +35,7 @@ processResources {
         filter { line -> line.contains('"refmap"') ? null : line }
     }
     inputs.property 'version', version
+    inputs.property 'smokeTest', project.hasProperty('smokeTest')
     filesMatching('fabric.mod.json') { expand version: project.version }
 }
 

@@ -199,6 +199,13 @@ public final class SmokeTest {
                 });
             }
             case 12 -> {
+                // The upward speed at take-off depends on frame timing. Aim between both targets
+                // so that a miss on the second cow tests the wall, not the pitch of the cone.
+                if (age == 6) {
+                    double height = mc.player.getEyeY() - (A.getY() + 0.7);
+                    mc.player.setXRot((float) Math.toDegrees(Math.atan2(height, 6.0)));
+                }
+                if (age < 11) return false;
                 check(mc.player.getAbilities().flying, "double jump toggles flight");
                 KeyMapping.click(DragonClient.BREATHE.getDefaultKey());
             }

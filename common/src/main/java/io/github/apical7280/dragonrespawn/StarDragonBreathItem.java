@@ -35,11 +35,6 @@ public final class StarDragonBreathItem extends Item {
     }
 
     @Override
-    public boolean isFoil(ItemStack stack) {
-        return true;
-    }
-
-    @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
         if (!(user instanceof Player player) || !player.isAlive() || player.isSpectator()) return stack;
         if (player instanceof ServerPlayer serverPlayer) {
